@@ -1,6 +1,6 @@
 """Framework assembly. Open this file in Blender's Text Editor and press Alt+P.
 
-Keep desk.py, monitor.py and keyboard.py beside main.py. No files are written here.
+Keep desk.py, monitor.py, keyboard.py, mouse.py and succulents.py beside this script.
 """
 
 from importlib.util import module_from_spec, spec_from_file_location
@@ -25,10 +25,25 @@ def load_part(name):
 desk = load_part("desk")
 monitor = load_part("monitor")
 keyboard = load_part("keyboard")
+mouse = load_part("mouse")
+succulents = load_part("succulents")
 
 WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
 MONITOR_Y = 0.145
 KEYBOARD_X, KEYBOARD_Y = -0.100, -0.135
+MOUSE_X, MOUSE_Y = 0.155, -0.135
+
+# Centre X, centre Y and pot diameter in metres, then rotation in degrees.
+PLANTS = {
+    "Stacked jade":   (-.590,  .135, .135, -18),
+    "Sedum":          (-.695,  .045, .093,  38),
+    "Blue rosette":   (-.473,  .050, .116, -25),
+    "Barrel cactus":  (-.551, -.067, .076,  11),
+    "Spear":          ( .588,  .150, .134,  32),
+    "Cluster cactus": ( .701,  .060, .097, -20),
+    "Column cactus":  ( .458,  .154, .093,  18),
+    "Moonstones":     ( .523, -.040, .087, -12),
+}
 
 
 def collection(scene, name):
@@ -46,6 +61,15 @@ def build_wall(group):
     wall = bpy.data.objects.new("Wall", mesh)
     wall.location = (0, desk.DEPTH / 2 + WALL_GAP, desk.HEIGHT)
     group.objects.link(wall)
+
+
+def arrange_plants(group):
+    shared = succulents.planter()
+    for name, (x, y, diameter, angle) in PLANTS.items():
+        pot = succulents.build_succulent(group, name, shared)
+        pot.location = (x, y, desk.HEIGHT)
+        pot.rotation_euler.z = radians(angle)
+        pot.scale = (diameter / .09,) * 3
 
 
 def main():
@@ -66,6 +90,9 @@ def main():
     display.location = (0, MONITOR_Y, desk.HEIGHT)
     board = keyboard.build_keyboard(collection(scene, "04 Keyboard"))
     board.location = (KEYBOARD_X, KEYBOARD_Y, desk.HEIGHT)
+    pointer = mouse.build_mouse(collection(scene, "05 Mouse"))
+    pointer.location = (MOUSE_X, MOUSE_Y, desk.HEIGHT)
+    arrange_plants(collection(scene, "06 Succulents"))
     context.view_layer.update()
 
     for area in context.screen.areas:
