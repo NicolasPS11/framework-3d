@@ -1,6 +1,6 @@
 """Framework assembly. Open this file in Blender's Text Editor and press Alt+P.
 
-Keep desk.py and monitor.py beside main.py. No files are written by this script.
+Keep desk.py, monitor.py and keyboard.py beside main.py. No files are written here.
 """
 
 from importlib.util import module_from_spec, spec_from_file_location
@@ -24,9 +24,11 @@ def load_part(name):
 
 desk = load_part("desk")
 monitor = load_part("monitor")
+keyboard = load_part("keyboard")
 
 WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
 MONITOR_Y = 0.145
+KEYBOARD_Y = -0.235
 
 
 def collection(scene, name):
@@ -62,12 +64,20 @@ def main():
     build_wall(collection(scene, "02 Background"))
     display = monitor.build_monitor(collection(scene, "03 Monitor"))
     display.location = (0, MONITOR_Y, desk.HEIGHT)
+    board = keyboard.build_keyboard(collection(scene, "04 Keyboard"))
+    board.location = (0, KEYBOARD_Y, desk.HEIGHT)
     context.view_layer.update()
 
     for area in context.screen.areas:
         if area.type == 'VIEW_3D':
             space = area.spaces.active
-            space.overlay.show_overlays = False
+            space.overlay.show_overlays = True
+            space.overlay.show_floor = False
+            space.overlay.show_extras = False
+            space.overlay.show_relationship_lines = False
+            space.overlay.show_cursor = False
+            space.overlay.show_axis_x = False
+            space.overlay.show_axis_y = False
             space.shading.type = 'SOLID'
             space.shading.color_type = 'OBJECT'
             view = space.region_3d
