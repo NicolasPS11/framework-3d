@@ -5,7 +5,7 @@ Logo_FrameWork_1.svg. Native Bezier splines remain editable in the saved file.
 Only the perimeter, edge profile and mug are inferred from the photograph.
 """
 
-from math import cos, sin, tau, radians
+from math import atan2, cos, sin, tau, radians
 from pathlib import Path
 import re
 from xml.etree import ElementTree
@@ -15,6 +15,8 @@ from mathutils import Vector
 
 
 SVG = Path(__file__).with_name("Logo_FrameWork_1.svg")
+# Compact raster of Logotipo_FrameWork_Color.svg, including white UV padding.
+MUG_PRINT = Path(__file__).with_name("Mug_logo.png")
 ORIGIN = Vector((41.6, 41.9))
 HEIGHT = 6.5
 WHITE = (1, 1, 1, 1)
@@ -222,6 +224,40 @@ def build_coaster(group, path=SVG):
     return base
 
 
+def mug_print(body):
+    """Wrap the print over eight existing panels. Leave the inside plain."""
+    mesh = body.data
+    uv = mesh.uv_layers.new(name="Cup_Print")
+    for face in mesh.polygons:
+        z = face.center.z
+        x, y = face.center.xy
+        # Only the outer wall between 14 and 81 mm carries the print.
+        front = .014 < z < .081 and face.normal.y > .5 and x*x + y*y > .034**2
+        for i in face.loop_indices:
+            v = mesh.vertices[mesh.loops[i].vertex_index].co
+            if front:
+                u = .5 + atan2(-v.x, v.y) / radians(120)
+                uv.data[i].uv = (u, .5 + (v.z-.0475)/.07435)
+            else:
+                # Sample the padded white margin on the lip, underside and back.
+                uv.data[i].uv = (.05 + v.x, .05 + v.y*.45 + v.z*.3)
+    image = bpy.data.images.load(str(MUG_PRINT), check_existing=True)
+    image.colorspace_settings.name = 'sRGB'
+    if not image.packed_file:
+        image.pack()
+    mat = bpy.data.materials.new("Cup | White ceramic with Framework print")
+    mat.use_nodes = True
+    tree = mat.node_tree
+    shader = next(node for node in tree.nodes if node.type == 'BSDF_PRINCIPLED')
+    shader.inputs['Roughness'].default_value = .32
+    tex = tree.nodes.new('ShaderNodeTexImage')
+    tex.image = image
+    tex.location = (shader.location.x-340, shader.location.y)
+    tree.links.new(tex.outputs['Color'], shader.inputs['Base Color'])
+    tree.nodes.active = tex
+    mesh.materials.append(mat)
+
+
 def build_mug(group):
     # Revolve the entire section, including a soft lip and an empty interior.
     profile = [(27, 0), (29, .7), (31.5, 3), (33, 7), (34, 14),
@@ -242,6 +278,7 @@ def build_mug(group):
                       - Vector((0, 5.7*sin(k*tau/8), 0)) for k in range(8)])
     bands(group, "Cup_Handle", body, WHITE, rings)
     body.rotation_euler.z = radians(195)
+    mug_print(body)
     return body
 
 

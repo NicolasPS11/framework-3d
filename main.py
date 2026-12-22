@@ -1,6 +1,6 @@
 """Framework assembly. Open this file in Blender's Text Editor and press Alt+P.
 
-Keep all part modules and Logo_FrameWork_1.svg beside this script.
+Keep all part modules, Logo_FrameWork_1.svg and Mug_logo.png beside this script.
 """
 
 from importlib.util import module_from_spec, spec_from_file_location
@@ -110,7 +110,7 @@ def main():
             space.overlay.show_axis_x = False
             space.overlay.show_axis_y = False
             space.shading.type = 'SOLID'
-            space.shading.color_type = 'OBJECT'
+            space.shading.color_type = 'TEXTURE'
             view = space.region_3d
             view.view_perspective = 'PERSP'
             view.view_rotation = Euler((radians(80), 0, radians(13))).to_quaternion()
