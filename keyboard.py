@@ -1,5 +1,7 @@
 """Compact 15 by 5 unit keyboard. Metres, front edge along -Y, origin at the desk."""
 
+from itertools import groupby
+
 import bpy
 
 
@@ -18,6 +20,8 @@ ROWS = (
     (1.25,) * 3 + (6.25,) + (1.25,) * 4,
 )
 ACCENTS = ({0, 13}, set(), {0}, {0, 12}, {0, 1, 2, 4, 5, 6, 7})
+KEY_COLOR = (0.87, 0.87, 0.85)
+ACCENT_COLOR = (0.20, 0.20, 0.215)
 
 
 def deck(y):
@@ -25,7 +29,7 @@ def deck(y):
 
 
 class Geometry:
-    """Collect disconnected keycaps in one mesh per viewport colour."""
+    """Build the tray, a shared array seed, or a group of special keys."""
 
     def __init__(self):
         self.vertices = []
@@ -80,10 +84,8 @@ def tray():
     return geo
 
 
-def keycap(geo, column, row, units, stepped=False):
-    x = (column - 7.5) * PITCH
-    y = (2.5 - row) * PITCH
-
+def keycap(geo, x, y, units, stepped=False):
+    """Build a key from its upper-left corner on the inclined deck."""
     def footprint(inset):
         left, right = x + inset, x + units*PITCH - inset
         top, low = y - inset, y - PITCH + inset
@@ -102,19 +104,53 @@ def keycap(geo, column, row, units, stepped=False):
     geo.faces.append(top)
 
 
+def array_run(group, root, seeds, row, x, y, width, count, color):
+    # Rows with the same key width share one editable keycap mesh.
+    name = f"Keyboard_Row_{row+1}_{'Left' if x < 0 else 'Right'}"
+    if width not in seeds:
+        geo = Geometry()
+        keycap(geo, -width*PITCH/2, PITCH/2, width)
+        geo.vertices = [(vx, vy, vz-deck(0)) for vx, vy, vz in geo.vertices]
+        obj = geo.finish(group, root, name, color)
+        obj.data.name = f"Keycap_{width:g}u"
+        seeds[width] = obj.data
+    else:
+        obj = bpy.data.objects.new(name, seeds[width])
+        group.objects.link(obj)
+        obj.parent = root
+        obj.color = (*color, 1)
+    center_y = y - PITCH/2
+    obj.location = (x + width*PITCH/2, center_y, deck(center_y))
+    repeat = obj.modifiers.new("Repeat keycaps", 'ARRAY')
+    repeat.count = count
+    repeat.use_relative_offset = False
+    repeat.use_constant_offset = True
+    repeat.constant_offset_displace = (width*PITCH, 0, 0)
+    repeat.use_merge_vertices = False
+
+
 def build_keyboard(group):
     root = bpy.data.objects.new("Keyboard", None)
     root.empty_display_size = 0.015
     group.objects.link(root)
     keys, accents = Geometry(), Geometry()
+    seeds = {}
     for row, widths in enumerate(ROWS):
         column = 0
-        for index, width in enumerate(widths):
-            keycap(accents if index in ACCENTS[row] else keys, column, row, width)
-            column += width
-    keycap(accents, 13.5, 1, 1.5, stepped=True)
+        y = (2.5-row)*PITCH
+        pattern = ((width, i in ACCENTS[row]) for i, width in enumerate(widths))
+        for (width, accent), run in groupby(pattern):
+            count = sum(1 for _ in run)
+            x = (column-7.5)*PITCH
+            if count > 1:
+                array_run(group, root, seeds, row, x, y, width, count,
+                          ACCENT_COLOR if accent else KEY_COLOR)
+            else:
+                keycap(accents if accent else keys, x, y, width)
+            column += width * count
+    keycap(accents, 6*PITCH, 1.5*PITCH, 1.5, stepped=True)
     # Solid viewport colours only. No materials, light sources or legends.
     tray().finish(group, root, "Keyboard_Tray", (0.33, 0.34, 0.36))
-    keys.finish(group, root, "Keyboard_Keys", (0.87, 0.87, 0.85))
-    accents.finish(group, root, "Keyboard_Modifiers", (0.20, 0.20, 0.215))
+    keys.finish(group, root, "Keyboard_Keys", KEY_COLOR)
+    accents.finish(group, root, "Keyboard_Modifiers", ACCENT_COLOR)
     return root

@@ -9,3 +9,4 @@
 - Three.js handles the camera and limited horizontal and vertical orbit. Keep Blender assets free of cameras and lights.
 - Lighting will be baked into textures in a later phase. Leave materials, textures and baking out of the geometry pass.
 - Keep the scene low-poly for the web. Use a background wall and no floor.
+- Export GLB files only when the user explicitly requests a GLB export.

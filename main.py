@@ -28,7 +28,7 @@ keyboard = load_part("keyboard")
 
 WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
 MONITOR_Y = 0.145
-KEYBOARD_Y = -0.235
+KEYBOARD_X, KEYBOARD_Y = -0.100, -0.135
 
 
 def collection(scene, name):
@@ -65,7 +65,7 @@ def main():
     display = monitor.build_monitor(collection(scene, "03 Monitor"))
     display.location = (0, MONITOR_Y, desk.HEIGHT)
     board = keyboard.build_keyboard(collection(scene, "04 Keyboard"))
-    board.location = (0, KEYBOARD_Y, desk.HEIGHT)
+    board.location = (KEYBOARD_X, KEYBOARD_Y, desk.HEIGHT)
     context.view_layer.update()
 
     for area in context.screen.areas:
