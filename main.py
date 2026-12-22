@@ -1,0 +1,81 @@
+"""Framework assembly. Open this file in Blender's Text Editor and press Alt+P.
+
+Keep desk.py and monitor.py beside main.py. No files are written by this script.
+"""
+
+from importlib.util import module_from_spec, spec_from_file_location
+from math import radians
+from pathlib import Path
+
+import bpy
+from mathutils import Euler
+
+
+def load_part(name):
+    # Read the sibling modules afresh on every Text Editor run, even after edits.
+    text = getattr(bpy.context.space_data, "text", None)
+    source = bpy.path.abspath(text.filepath) if text and text.filepath else __file__
+    path = Path(source).resolve().with_name(name + ".py")
+    spec = spec_from_file_location("framework_" + name, path)
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+desk = load_part("desk")
+monitor = load_part("monitor")
+
+WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
+MONITOR_Y = 0.145
+
+
+def collection(scene, name):
+    group = bpy.data.collections.new(name)
+    scene.collection.children.link(group)
+    return group
+
+
+def build_wall(group):
+    x, z = WALL_WIDTH / 2, WALL_HEIGHT / 2
+    mesh = bpy.data.meshes.new("Wall")
+    mesh.from_pydata([(-x, 0, -z), (x, 0, -z), (x, 0, z), (-x, 0, z)],
+                     [], [(0, 1, 2, 3)])
+    mesh.update()
+    wall = bpy.data.objects.new("Wall", mesh)
+    wall.location = (0, desk.DEPTH / 2 + WALL_GAP, desk.HEIGHT)
+    group.objects.link(wall)
+
+
+def main():
+    context = bpy.context
+    if context.mode != 'OBJECT':
+        raise RuntimeError("Switch to Object Mode before running main.py.")
+    scene = context.scene
+    if scene.objects or scene.collection.children or bpy.data.filepath:
+        scene = bpy.data.scenes.new("Framework")
+        context.window.scene = scene
+    scene.name = "Framework"
+    scene.unit_settings.system = 'METRIC'
+    scene.unit_settings.scale_length = 1.0
+
+    desk.build_desk(collection(scene, "01 Desk"))
+    build_wall(collection(scene, "02 Background"))
+    display = monitor.build_monitor(collection(scene, "03 Monitor"))
+    display.location = (0, MONITOR_Y, desk.HEIGHT)
+    context.view_layer.update()
+
+    for area in context.screen.areas:
+        if area.type == 'VIEW_3D':
+            space = area.spaces.active
+            space.overlay.show_overlays = False
+            space.shading.type = 'SOLID'
+            space.shading.color_type = 'OBJECT'
+            view = space.region_3d
+            view.view_perspective = 'PERSP'
+            view.view_rotation = Euler((radians(80), 0, radians(13))).to_quaternion()
+            view.view_location = (0, 0, 0.65)
+            view.view_distance = 2.38
+
+
+if __name__ == "__main__":
+    main()
