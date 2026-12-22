@@ -1,6 +1,6 @@
 """Framework assembly. Open this file in Blender's Text Editor and press Alt+P.
 
-Keep desk.py, monitor.py, keyboard.py, mouse.py and succulents.py beside this script.
+Keep all part modules and Logo_FrameWork_1.svg beside this script.
 """
 
 from importlib.util import module_from_spec, spec_from_file_location
@@ -27,11 +27,13 @@ monitor = load_part("monitor")
 keyboard = load_part("keyboard")
 mouse = load_part("mouse")
 succulents = load_part("succulents")
+coaster = load_part("coaster")
 
 WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
 MONITOR_Y = 0.145
 KEYBOARD_X, KEYBOARD_Y = -0.100, -0.135
 MOUSE_X, MOUSE_Y = 0.155, -0.135
+COASTER_X, COASTER_Y = -0.365, -0.205
 
 # Centre X, centre Y and pot diameter in metres, then rotation in degrees.
 PLANTS = {
@@ -93,6 +95,8 @@ def main():
     pointer = mouse.build_mouse(collection(scene, "05 Mouse"))
     pointer.location = (MOUSE_X, MOUSE_Y, desk.HEIGHT)
     arrange_plants(collection(scene, "06 Succulents"))
+    holder = coaster.build_set(collection(scene, "07 Coaster and cup"))
+    holder.location = (COASTER_X, COASTER_Y, desk.HEIGHT)
     context.view_layer.update()
 
     for area in context.screen.areas:
