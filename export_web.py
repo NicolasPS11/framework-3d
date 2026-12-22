@@ -77,39 +77,51 @@ def trim(name, source, points, planes):
         xyz = [points[i] for i in tri.vertices]
         if not (always_facing_away(*xyz) or covered(name, xyz, planes)):
             keep.append(tri)
+    return subset(name, source, keep)
+
+
+def subset(name, source, keep):
     if not keep:
         raise ValueError(f"Unexpected empty part: {name}")
     if len(keep) == len(source.loop_triangles):
         return source
 
-    # Use the original triangle diagonals and per-corner data. Recomputing
-    # normals after removing the backs would change the bevel highlights.
+    # Keep intact polygons. Only split a polygon if part of it was culled.
+    # In that case use Blender's original diagonals and per-corner data.
+    by_face = {}
+    for tri in keep:
+        by_face.setdefault(tri.polygon_index, []).append(tri)
+    faces = []
+    for idx, tris in by_face.items():
+        poly = source.polygons[idx]
+        if len(tris) == len(poly.vertices)-2:
+            faces.append((poly, poly.loop_indices))
+        else:
+            faces.extend((poly, tri.loops[:]) for tri in tris)
     indices = sorted({i for tri in keep for i in tri.vertices})
     remap = {old: new for new, old in enumerate(indices)}
-    corners = [i for tri in keep for i in tri.loops]
+    corners = [i for _, loops in faces for i in loops]
     out = bpy.data.meshes.new(name + "_web")
     out.from_pydata([source.vertices[i].co[:] for i in indices], [],
-                    [tuple(remap[i] for i in tri.vertices) for tri in keep])
+                    [tuple(remap[source.loops[i].vertex_index] for i in loops)
+                     for _, loops in faces])
     for material in source.materials:
         out.materials.append(material)
-    for face, tri in zip(out.polygons, keep):
-        face.material_index = source.polygons[tri.polygon_index].material_index
-        face.use_smooth = True
+    for face, (original, _) in zip(out.polygons, faces):
+        face.material_index = original.material_index
+        face.use_smooth = original.use_smooth
     for layer in source.uv_layers:
         uv = out.uv_layers.new(name=layer.name, do_init=False)
         for dst, idx in zip(uv.data, corners):
             dst.uv = layer.data[idx].uv
         uv.active_render = layer.active_render
     out.update()
-    out.normals_split_custom_set([source.corner_normals[i].vector[:] for i in corners])
+    if any(p.use_smooth for p in out.polygons):
+        out.normals_split_custom_set([source.corner_normals[i].vector[:] for i in corners])
     return out
 
 
-def export(source):
-    context = bpy.context
-    scene = context.scene
-    if len(bpy.data.scenes) != 1 or not {'Desk_Top', 'Monitor_Screen', 'Wall'} <= set(scene.objects.keys()):
-        raise ValueError("Use the complete single-scene Framework source file.")
+def trim_source(context, scene):
     graph = context.evaluated_depsgraph_get()
     parts = {}
     for obj in scene.objects:
@@ -131,6 +143,18 @@ def export(source):
         obj.data = trimmed
     context.view_layer.update()
     print(f"Framework: {before} -> {after} triangles ({1-after/before:.1%} removed)")
+
+
+def export(source):
+    context = bpy.context
+    scene = context.scene
+    if len(bpy.data.scenes) != 1 or not {'Desk_Top', 'Monitor_Screen', 'Wall'} <= set(scene.objects.keys()):
+        raise ValueError("Use the complete single-scene Framework source file.")
+    # The optimizer has already tested the shared meshes for all placements.
+    # A second trim would create separate copies and discard that sharing.
+    optimized = bool(scene.get("geometry_optimized"))
+    if not optimized:
+        trim_source(context, scene)
     for area in context.screen.areas:
         if area.type == 'VIEW_3D':
             space = area.spaces.active
@@ -143,7 +167,8 @@ def export(source):
     glb = output.with_suffix(".glb")
     result = bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB',
         export_animations=False, export_cameras=False, export_lights=False,
-        export_texcoords=True, export_normals=True, export_yup=True)
+        export_texcoords=True, export_normals=True, export_yup=True,
+        export_apply=optimized)
     if 'FINISHED' not in result:
         raise RuntimeError("GLB export failed")
     bpy.ops.wm.save_as_mainfile(filepath=str(output), copy=True, compress=True)
