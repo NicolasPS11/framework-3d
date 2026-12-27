@@ -28,6 +28,7 @@ keyboard = load_part("keyboard")
 mouse = load_part("mouse")
 succulents = load_part("succulents")
 coaster = load_part("coaster")
+lamp = load_part("lamp")
 
 WALL_WIDTH, WALL_HEIGHT, WALL_GAP = 6.0, 4.0, 0.10
 MONITOR_Y = 0.145
@@ -97,6 +98,7 @@ def main():
     arrange_plants(collection(scene, "06 Succulents"))
     holder = coaster.build_set(collection(scene, "07 Coaster and cup"))
     holder.location = (COASTER_X, COASTER_Y, desk.HEIGHT)
+    lamp.place_lamp(scene, desk.HEIGHT)
     context.view_layer.update()
 
     for area in context.screen.areas:
