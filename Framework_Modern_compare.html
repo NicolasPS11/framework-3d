@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework · Desk finishes</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f7f4ef;color:#312822;font:15px/1.5 system-ui,sans-serif}
+main {width:min(94vw,117vh,1750px);margin:3vh auto}
+header,footer,nav {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer {justify-content:space-between;margin:12px 0}
+h1 {margin:0;font-size:clamp(20px,2vw,30px);letter-spacing:-.04em}
+button {font:inherit;color:inherit;cursor:pointer;border:1px solid #53331d44;background:none;padding:5px 14px;border-radius:20px}
+button[aria-pressed="true"] {background:#49352a;color:white}
+figure {position:relative;aspect-ratio:1750/1200;margin:0;border-radius:10px;overflow:hidden;--split:50%}
+img,input {display:block;position:absolute;inset:0;width:100%;height:100%;margin:0}
+#grain {clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider {position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:white;box-shadow:0 0 4px #352b2533}
+#divider:after {content:"‹  ›";position:absolute;top:50%;transform:translate(-50%,-50%);background:white;width:38px;text-align:center;font:bold 20px/38px system-ui;border-radius:100%;white-space:pre}
+input {opacity:0;cursor:ew-resize}
+figure:focus-within {outline:3px solid #955632;outline-offset:3px}
+footer {font-weight:600}
+p {margin:0;color:#67594e;font-size:14px}
+</style>
+<main>
+  <header>
+    <h1>Framework · Desk finishes</h1>
+    <nav aria-label="Display">
+      <button data-pct="100">Original</button>
+      <button data-pct="50">Split</button>
+      <button data-pct="0">Solid</button>
+    </nav>
+  </header>
+  <figure>
+    <img src="Framework_Modern_Solid_preview.png" alt="Desk with uniform walnut brown, porcelain white and graphite materials">
+    <img id="grain" src="Framework_Modern_preview.png" alt="Original desk with illustrated shading and procedural grain">
+    <div id="divider"></div>
+    <input type="range" min="0" max="100" value="50" aria-label="Percentage of original desk visible">
+  </figure>
+  <footer><span>Original · Wood grain</span><span>Solid · Three colors</span></footer>
+  <p>Drag the divider or use the arrow keys. Both versions have the same geometry and framing. The original uses illustrated shading. The solid version uses studio lighting for this preview.</p>
+</main>
+<script>
+const slider=document.querySelector('input')
+function display(pct) {
+  slider.value=pct
+  document.querySelector('figure').style.setProperty('--split',pct+'%')
+  document.querySelector('#divider').hidden=pct===0||pct===100
+  for (const btn of document.querySelectorAll('button')) btn.setAttribute('aria-pressed',Number(btn.dataset.pct)===pct)
+}
+for (const btn of document.querySelectorAll('button')) btn.onclick=()=>display(Number(btn.dataset.pct))
+slider.oninput=()=>display(slider.valueAsNumber)
+display(50)
+</script>
+</html>
